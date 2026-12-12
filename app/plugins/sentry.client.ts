@@ -113,6 +113,13 @@ export default defineNuxtPlugin((nuxtApp) => {
           // It has nothing to do with the page; the first production event came from a link
           // scanner visiting /en with a desktop-Chrome user agent. It is a widely known error and not ours.
           /Object Not Found Matching Id:\d+, MethodName:\w+, ParamCount:\d+/,
+          // Every lazy chunk imports the entry as `#entry`, which the import map in the page
+          // head resolves. This wording comes from Deno's module resolver (the Rust `import_map`
+          // crate), not from a browser: Chrome, Firefox and Safari word the same failure
+          // differently. A crawler running the page in a Deno-based runtime ignores the import
+          // map and fails on the first chunk it loads; the first event (12 December 2026) was the
+          // `guest` middleware chunk on /en. Real browsers have resolved import maps since 2023.
+          /Relative import path "[^"]*" not prefixed with \/ or \.\/ or \.\.\//,
         ],
         // Code that browser extensions run inside the page is not our code either.
         denyUrls: [/^chrome-extension:\/\//i, /^moz-extension:\/\//i, /^safari-(web-)?extension:/i, /\/extensions\//i],

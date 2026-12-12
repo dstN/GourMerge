@@ -7,6 +7,15 @@ versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed: Sentry no longer reports crawlers that ignore the import map
+
+Every lazily loaded chunk imports the entry as `#entry`, which the import map in the page head resolves. On
+12 December 2026 Sentry reported `Relative import path "#entry" not prefixed with / or ./ or ../` from the `guest`
+middleware chunk on `/en`. That wording comes from Deno's module resolver, not from a browser, so the visitor was a
+crawler running the page in a Deno-based runtime that does not apply import maps. The live page has the import map in
+the right place, before the first module script. The message now joins `ignoreErrors` in `app/plugins/sentry.client.ts`;
+the pattern matches only Deno's wording, so the same failure in Chrome, Firefox or Safari would still be reported.
+
 ## [1.11.0] - 2026-11-23
 
 A second ingredient dataset: the German **Bundeslebensmittelschlüssel 4.0** (Max
