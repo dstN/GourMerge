@@ -16,6 +16,15 @@ crawler running the page in a Deno-based runtime that does not apply import maps
 the right place, before the first module script. The message now joins `ignoreErrors` in `app/plugins/sentry.client.ts`;
 the pattern matches only Deno's wording, so the same failure in Chrome, Firefox or Safari would still be reported.
 
+### Security: dependency updates for a red CI audit
+
+CI's `npm audit --audit-level=critical` turned red on 12 December 2026: a critical advisory for `cross-spawn`
+7.0.0–7.1.0 (command injection on Windows, GHSA-ghv9-86vm-4v8m and two related), pulled in by development tooling.
+`npm audit fix` (npm 11, as in CI; no `--force`) updates it together with the in-range fixes for 13 high findings,
+among them `vue-i18n` / `@intlify/*` 11.4.8 → 11.4.29 (`escapeParameter` XSS advisories), `devalue`, `ws`, `tar`,
+`node-forge` and `fast-uri`. Nuxt moves from 4.6.2 to 4.7.1 within `^4.6.2`; the import map still comes first in the
+page head. Six high and 19 moderate findings remain that need a breaking upgrade and are left for a separate change.
+
 ## [1.11.0] - 2026-11-23
 
 A second ingredient dataset: the German **Bundeslebensmittelschlüssel 4.0** (Max
