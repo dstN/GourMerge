@@ -7,6 +7,8 @@ versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.11.1] - 2026-12-12
+
 ### Fixed: Sentry no longer reports crawlers that ignore the import map
 
 Every lazily loaded chunk imports the entry as `#entry`, which the import map in the page head resolves. On
