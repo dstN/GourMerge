@@ -1,3 +1,4 @@
+import { pickClientIp } from './clientIp'
 import { sql, and, eq } from 'drizzle-orm'
 import type { H3Event } from 'h3'
 import { rateLimitHits } from '~~/server/database/schema'
@@ -46,22 +47,11 @@ export async function useRateLimit(key: string, options: RateLimitOptions): Prom
 /**
  * Build a rate-limit bucket key from the request IP + a route prefix.
  *
- * ⚠ The first X-Forwarded-For segment is CLIENT-CONTROLLED, so as written every limit here is
- * bypassable: send a different `X-Forwarded-For` per request and each one lands in its own
- * bucket. XFF is built left to right (each proxy appends the address it received from), so
- * the leftmost entry is whatever the original caller chose to put there, not a fact about the
- * connection.
- *
- * Not fixed here, on purpose. The correct entry is at `length - <number of trusted proxies>`,
- * and getting that number wrong is worse than the current state: if it resolves to the proxy's
- * own address, every user on the site shares one bucket and registration breaks globally after
- * three attempts. Our chain is nginx → Apache → Passenger, which should yield
- * `client, 127.0.0.1` and therefore index `length - 2`, but "should" is doing real work in that
- * sentence and nothing is deployed yet to check it against. The fix is: log one real request's
- * XFF on the host, count the hops, then pin the index. See the entry in ROADMAP.
+ * The IP is the entry our own proxy appended to X-Forwarded-For, not the first one, which
+ * the caller chooses (see `pickClientIp`). A caller can no longer get a fresh bucket per
+ * request by sending a different header.
  */
 export function getRateLimitKey(event: H3Event, prefix: string): string {
-  const forwarded = getHeader(event, 'x-forwarded-for')
-  const ip = forwarded?.split(',')[0]?.trim() || getHeader(event, 'x-real-ip') || 'unknown'
+  const ip = pickClientIp(getHeader(event, 'x-forwarded-for'), getHeader(event, 'x-real-ip'))
   return `${prefix}:${ip}`
 }

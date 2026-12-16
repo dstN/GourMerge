@@ -100,6 +100,37 @@ test('diff cannot borrow a public recipe id to read another recipe’s commits',
   expect(body).not.toContain('Mehl')
 })
 
+test('compare and GourMerge Requests cannot name a private recipe as their source', async ({ request }) => {
+  // Found in the December 2026 audit, and confirmed against production: both endpoints
+  // checked the target recipe in the path and took `sourceRecipeId` on trust. Comparing a
+  // public recipe against a stranger's private branch returned its ingredients and steps.
+  const { secret, decoy } = await fixtures(request)
+  const compare = `/api/recipes/${decoy.id}/branches/compare?from=${secret.branchId}&to=${decoy.branchId}&sourceRecipeId=${secret.id}`
+
+  // The owner may compare their own private recipe against their public one.
+  expect((await request.get(compare)).ok(), 'the owner must still be able to compare').toBeTruthy()
+  await request.post('/auth/logout')
+
+  const anonymous = await request.get(compare)
+  expect(anonymous.status(), 'compare must 404 for an anonymous caller').toBe(404)
+  expect(await anonymous.text()).not.toContain('Guard this')
+
+  await registerUser(request, uniqueUser('attacker'))
+  const stranger = await request.get(compare)
+  expect(stranger.status(), 'compare leaked to another account').toBe(404)
+  expect(await stranger.text()).not.toContain('Guard this')
+
+  const gmr = await request.post(`/api/recipes/${decoy.id}/gourmerge-requests`, {
+    data: {
+      title: 'borrowed',
+      sourceBranchId: secret.branchId,
+      targetBranchId: decoy.branchId,
+      sourceRecipeId: secret.id,
+    },
+  })
+  expect(gmr.status(), 'a request must not be opened from a recipe the caller cannot read').toBe(404)
+})
+
 test('a public recipe still works, so the guards are not just refusing everything', async ({ request }) => {
   const owner = await registerUser(request, uniqueUser('publisher'))
   const flour = await createIngredient(request, 'Mehl, Weizen, hell')

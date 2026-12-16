@@ -63,6 +63,11 @@ export default defineEventHandler(async (event) => {
 
   // Verify source branch
   const sourceOwnerRecipeId = sourceRecipeId ?? targetRecipeId
+  // A request from another recipe publishes that recipe's content to the target (the diff
+  // is shown, a merge copies it), so the caller must be allowed to read the source.
+  if (sourceOwnerRecipeId !== targetRecipeId) {
+    await requireVisibleRecipe(event, sourceOwnerRecipeId)
+  }
   const [sourceBranch] = await db
     .select({ id: recipeBranches.id })
     .from(recipeBranches)

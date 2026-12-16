@@ -104,6 +104,13 @@ export default defineEventHandler(async (event) => {
     }
   }
 
+  // The source may be another recipe (a fork). It needs the same visibility check as the
+  // target: without it, any caller could read a private recipe's ingredients and steps by
+  // naming it as the source of a comparison against a public recipe.
+  if (sourceRecipeId !== recipeId) {
+    await requireVisibleRecipe(event, sourceRecipeId)
+  }
+
   // Resolve branches
   const [sourceBranch] = await db
     .select({ id: recipeBranches.id, headCommitId: recipeBranches.headCommitId, name: recipeBranches.name })
