@@ -14,7 +14,8 @@
  * IPv6 addresses are reduced to their /64, since one customer line usually owns a whole
  * /64 and could otherwise rotate through it.
  */
-const PRIVATE_V4 = /^(?:0\.|10\.|127\.|169\.254\.|192\.168\.|172\.(?:1[6-9]|2\d|3[01])\.|100\.(?:6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.)/
+const PRIVATE_V4 =
+  /^(?:0\.|10\.|127\.|169\.254\.|192\.168\.|172\.(?:1[6-9]|2\d|3[01])\.|100\.(?:6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.)/
 
 function clean(raw: string): string | null {
   let ip = raw.trim().toLowerCase()
@@ -39,7 +40,12 @@ function bucket(ip: string): string {
   const h = head ? head.split(':') : []
   const t = tail ? tail.split(':') : []
   const groups = tail === undefined ? h : [...h, ...Array(Math.max(0, 8 - h.length - t.length)).fill('0'), ...t]
-  return groups.slice(0, 4).map(g => g.replace(/^0+(?=.)/, '')).join(':') + '::/64'
+  return (
+    groups
+      .slice(0, 4)
+      .map((g) => g.replace(/^0+(?=.)/, ''))
+      .join(':') + '::/64'
+  )
 }
 
 /**
@@ -47,7 +53,10 @@ function bucket(ip: string): string {
  * @param fallback     used when the header holds no usable address (X-Real-IP, socket address)
  */
 export function pickClientIp(forwardedFor: string | null | undefined, fallback?: string | null): string {
-  const hops = (forwardedFor ?? '').split(',').map(clean).filter((h): h is string => h !== null)
+  const hops = (forwardedFor ?? '')
+    .split(',')
+    .map(clean)
+    .filter((h): h is string => h !== null)
   for (let i = hops.length - 1; i >= 0; i--) {
     const hop = hops[i]!
     if (!isPrivate(hop)) return bucket(hop)

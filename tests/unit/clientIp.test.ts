@@ -8,7 +8,7 @@ describe('pickClientIp', () => {
   })
 
   it('gives every spoofed variant of one client the same key', () => {
-    const keys = ['9.9.9.1', '9.9.9.2', 'junk', ''].map(spoof => pickClientIp(`${spoof}, 203.0.113.9`))
+    const keys = ['9.9.9.1', '9.9.9.2', 'junk', ''].map((spoof) => pickClientIp(`${spoof}, 203.0.113.9`))
     expect(new Set(keys).size).toBe(1)
   })
 
